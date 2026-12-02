@@ -4,1348 +4,1339 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Gateway — Concert & Performance Invoice Generator</title>
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts: Inter & Playfair Display / JetBrains Mono for crisp document aesthetics -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-  <!-- html2pdf.js for direct 1-click PDF download -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" integrity="sha512-GsLlZN/3F2ErC5ifS5QtgpiJtWd43JWSuIgh7mbzZ8zBps+dvLusV+eNQATqgA/HdeKFVgA5v3S/cIrLF7QnIg==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --primary: #1e3a8a;
+      --primary-hover: #172554;
+      --accent: #b45309;
+      --success: #15803d;
+      --danger: #b91c1c;
+      --radius: 8px;
+    }
 
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'system-ui', 'sans-serif'],
-            mono: ['JetBrains Mono', 'monospace'],
-          },
-          colors: {
-            navy: {
-              850: '#152238',
-              900: '#0f172a',
-              950: '#090d16',
-            }
-          }
-        }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    /* Top Header Bar */
+    .topbar {
+      background: #0f172a;
+      color: #ffffff;
+      padding: 14px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-badge {
+      background: var(--accent);
+      color: #fff;
+      font-weight: 800;
+      font-size: 13px;
+      letter-spacing: 1px;
+      padding: 4px 10px;
+      border-radius: 4px;
+      text-transform: uppercase;
+    }
+
+    .brand h1 {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+
+    .sync-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      color: #e2e8f0;
+    }
+
+    .sync-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #94a3b8;
+    }
+
+    .sync-pill.synced .sync-dot { background: #22c55e; }
+    .sync-pill.syncing .sync-dot { background: #facc15; }
+    .sync-pill.error .sync-dot { background: #ef4444; }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    button {
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      border-radius: 6px;
+      padding: 8px 14px;
+      border: 1px solid transparent;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-primary {
+      background: #2563eb;
+      color: #fff;
+    }
+    .btn-primary:hover { background: #1d4ed8; }
+
+    .btn-success {
+      background: var(--success);
+      color: #fff;
+    }
+    .btn-success:hover { background: #166534; }
+
+    .btn-secondary {
+      background: #334155;
+      color: #f8fafc;
+      border-color: #475569;
+    }
+    .btn-secondary:hover { background: #475569; }
+
+    .btn-outline {
+      background: #fff;
+      color: var(--text);
+      border-color: var(--border);
+    }
+    .btn-outline:hover { background: #f8fafc; }
+
+    .btn-danger-outline {
+      background: #fff;
+      color: var(--danger);
+      border-color: #fecaca;
+      padding: 5px 9px;
+      font-size: 12px;
+    }
+    .btn-danger-outline:hover { background: #fef2f2; }
+
+    /* Main Workspace Layout */
+    .workspace {
+      max-width: 1440px;
+      margin: 24px auto;
+      padding: 0 20px;
+      display: grid;
+      grid-template-columns: 470px 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    @media (max-width: 1080px) {
+      .workspace {
+        grid-template-columns: 1fr;
       }
     }
-  </script>
 
-  <style>
-    /* Base styling and scrollbar polish */
-    body {
-      font-family: 'Inter', system-ui, sans-serif;
-      background-color: #f1f5f9;
+    /* Editor Panel */
+    .editor-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+    }
+
+    .section-title {
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--primary);
+      margin-bottom: 12px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid #e2e8f0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .form-section {
+      margin-bottom: 22px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    @media (max-width: 520px) {
+      .grid-2 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .field {
+      margin-bottom: 12px;
+    }
+
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    input[type="text"],
+    input[type="date"],
+    input[type="number"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 13.5px;
+      color: var(--text);
+      background: #fff;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: #2563eb;
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 62px;
+    }
+
+    details.issuer-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 10px 12px;
+      margin-bottom: 18px;
+    }
+
+    details.issuer-box summary {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--primary);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    details.issuer-box .issuer-fields {
+      margin-top: 12px;
+    }
+
+    /* Preset Pills */
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .preset-btn {
+      background: #eff6ff;
+      color: #1e40af;
+      border: 1px solid #bfdbfe;
+      padding: 4px 9px;
+      font-size: 11.5px;
+      border-radius: 4px;
+    }
+    .preset-btn:hover {
+      background: #dbeafe;
+    }
+
+    /* Line Items Editor */
+    .line-item-row {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 10px;
+      margin-bottom: 10px;
+    }
+
+    .line-item-top {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .line-item-bottom {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 8px;
+      align-items: center;
+    }
+
+    /* Live Preview Sheet (US Letter Proportion) */
+    .preview-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .preview-label {
+      width: 100%;
+      max-width: 816px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    #invoice-sheet {
+      width: 100%;
+      max-width: 816px;
+      min-height: 1056px;
+      background: #ffffff;
+      color: #0f172a;
+      padding: 52px 56px;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.12);
+      border-radius: 2px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+    }
+
+    @media (max-width: 640px) {
+      #invoice-sheet {
+        padding: 28px 22px;
+        min-height: auto;
+      }
+    }
+
+    .inv-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      border-bottom: 3px solid #0f172a;
+      padding-bottom: 22px;
+      margin-bottom: 28px;
+      gap: 20px;
+    }
+
+    .inv-issuer h2 {
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      color: #0f172a;
+      line-height: 1.15;
+    }
+
+    .inv-issuer .tagline {
+      font-size: 13px;
+      font-weight: 600;
+      color: #b45309;
+      margin-top: 2px;
+      margin-bottom: 8px;
+    }
+
+    .inv-issuer .contact-lines {
+      font-size: 12.5px;
+      color: #475569;
+      white-space: pre-line;
+    }
+
+    .inv-title-block {
+      text-align: right;
+    }
+
+    .inv-title-block h3 {
+      font-size: 30px;
+      font-weight: 800;
+      letter-spacing: 2px;
+      color: #1e3a8a;
+      text-transform: uppercase;
+      line-height: 1;
+    }
+
+    .inv-number {
+      font-size: 14px;
+      font-weight: 700;
+      color: #334155;
+      margin-top: 6px;
+    }
+
+    .status-stamp {
+      display: inline-block;
+      margin-top: 10px;
+      padding: 4px 12px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      border-radius: 4px;
+      border: 2px solid;
+    }
+
+    .stamp-paid {
+      color: #15803d;
+      border-color: #15803d;
+      background: #f0fdf4;
+    }
+
+    .stamp-pending {
+      color: #b45309;
+      border-color: #b45309;
+      background: #fffbeb;
+    }
+
+    .stamp-comp {
+      color: #475569;
+      border-color: #475569;
+      background: #f8fafc;
+    }
+
+    .inv-meta-grid {
+      display: grid;
+      grid-template-columns: 1.3fr 1fr;
+      gap: 24px;
+      margin-bottom: 30px;
+    }
+
+    .meta-box h4 {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: #64748b;
+      margin-bottom: 6px;
+    }
+
+    .meta-box .venue-name {
+      font-size: 16px;
+      font-weight: 700;
+      color: #0f172a;
+      margin-bottom: 3px;
+    }
+
+    .meta-box .client-text {
+      font-size: 13px;
+      color: #334155;
+      white-space: pre-line;
+    }
+
+    .meta-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    .meta-table td {
+      padding: 4px 0;
+    }
+
+    .meta-table td:first-child {
+      font-weight: 600;
+      color: #64748b;
+    }
+
+    .meta-table td:last-child {
+      text-align: right;
+      font-weight: 700;
       color: #0f172a;
     }
 
-    /* US Letter sheet preview proportions on desktop */
-    .invoice-sheet {
+    /* Items Table on Invoice */
+    .inv-table {
       width: 100%;
-      max-width: 8.5in;
-      min-height: 11in;
-      background: #ffffff;
-      box-shadow: 0 20px 25px -5px rgba(15, 23, 42, 0.08), 0 8px 10px -6px rgba(15, 23, 42, 0.04);
+      border-collapse: collapse;
+      margin-bottom: 24px;
     }
 
-    /* Native Print Media Rules so Ctrl+P / Print Invoice outputs an exact crisp single page */
+    .inv-table th {
+      background: #0f172a;
+      color: #ffffff;
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      padding: 10px 12px;
+      text-align: left;
+    }
+
+    .inv-table th.num,
+    .inv-table td.num {
+      text-align: right;
+    }
+
+    .inv-table td {
+      padding: 12px;
+      border-bottom: 1px solid #e2e8f0;
+      font-size: 13.5px;
+      vertical-align: top;
+    }
+
+    .inv-table tr:nth-child(even) td {
+      background: #f8fafc;
+    }
+
+    /* Totals Section */
+    .inv-summary {
+      display: flex;
+      justify-content: flex-end;
+      margin-bottom: 32px;
+    }
+
+    .totals-box {
+      width: 300px;
+    }
+
+    .totals-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 6px 0;
+      font-size: 13.5px;
+      color: #334155;
+    }
+
+    .totals-row.grand {
+      border-top: 2px solid #0f172a;
+      margin-top: 6px;
+      padding-top: 10px;
+      font-size: 17px;
+      font-weight: 800;
+      color: #0f172a;
+    }
+
+    .totals-row.balance {
+      background: #f1f5f9;
+      padding: 8px 10px;
+      border-radius: 4px;
+      margin-top: 6px;
+      font-weight: 800;
+      color: #1e3a8a;
+    }
+
+    /* Audit & Notes Footer */
+    .inv-notes {
+      background: #f8fafc;
+      border-left: 3px solid #1e3a8a;
+      padding: 12px 16px;
+      margin-bottom: 24px;
+      font-size: 12.5px;
+      color: #334155;
+    }
+
+    .inv-notes strong {
+      display: block;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: #64748b;
+      margin-bottom: 4px;
+    }
+
+    .inv-footer {
+      border-top: 1px solid #cbd5e1;
+      padding-top: 14px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: #64748b;
+    }
+
+    /* Drawer / Modal for Saved Records */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.6);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      background: #fff;
+      border-radius: 10px;
+      width: 100%;
+      max-width: 780px;
+      max-height: 85vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+    }
+
+    .modal-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid #e2e8f0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .modal-header h3 {
+      font-size: 17px;
+      font-weight: 700;
+    }
+
+    .modal-body {
+      padding: 20px;
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    .record-card {
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 12px 16px;
+      margin-bottom: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      background: #f8fafc;
+    }
+
+    .record-info strong {
+      font-size: 14.5px;
+      color: #0f172a;
+    }
+
+    .record-meta {
+      font-size: 12.5px;
+      color: #475569;
+      margin-top: 2px;
+    }
+
+    .record-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.2);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      z-index: 200;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+
     @media print {
-      @page {
-        size: letter portrait;
-        margin: 0.4in;
-      }
-      body {
-        background: #ffffff !important;
-        margin: 0 !important;
-        padding: 0 !important;
-      }
-      .no-print {
-        display: none !important;
-      }
-      .print-container {
-        width: 100% !important;
-        max-width: 100% !important;
-        padding: 0 !important;
-        margin: 0 !important;
-        display: block !important;
-      }
-      .invoice-sheet {
-        box-shadow: none !important;
-        border: none !important;
-        width: 100% !important;
-        max-width: 100% !important;
-        min-height: auto !important;
-        padding: 0 !important;
-        margin: 0 !important;
-      }
-    }
-
-    /* Subtle animations for toasts and modals */
-    @keyframes slideUp {
-      from { opacity: 0; transform: translateY(12px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    .animate-toast {
-      animation: slideUp 0.25s ease-out forwards;
+      body { background: #fff; }
+      .topbar, .editor-card, .preview-label { display: none !important; }
+      .workspace { display: block; margin: 0; padding: 0; }
+      #invoice-sheet { box-shadow: none; max-width: 100%; padding: 24px; }
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col">
+<body>
 
-  <!-- Top Navigation & Action Bar (Hidden on Print) -->
-  <header class="no-print sticky top-0 z-30 bg-slate-900 text-white border-b border-slate-800 shadow-md">
-    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
-      <!-- Brand / Title -->
-      <div class="flex items-center gap-3">
-        <div class="w-9 h-9 rounded-lg bg-indigo-500/20 border border-indigo-400/30 flex items-center justify-center text-indigo-300">
-          <!-- Music / Waveform SVG Icon -->
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3" />
-          </svg>
-        </div>
-        <div>
-          <div class="flex items-center gap-2">
-            <h1 class="font-bold text-base sm:text-lg tracking-tight text-white">Gateway Audit Invoices</h1>
-            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-slate-800 text-slate-300 border border-slate-700">
-              Internal Records
-            </span>
-          </div>
-          <p class="text-xs text-slate-400 hidden sm:block">Concert &amp; performance accounting generator</p>
-        </div>
-      </div>
-
-      <!-- Primary Toolbar Buttons -->
-      <div class="flex flex-wrap items-center gap-2">
-        <button type="button" onclick="startNewInvoice()" class="px-3 py-2 rounded-lg text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition flex items-center gap-1.5" title="Start a fresh invoice with next sequence number">
-          <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
-          </svg>
-          <span>New</span>
-        </button>
-
-        <button type="button" onclick="toggleHistoryDrawer()" class="px-3 py-2 rounded-lg text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition flex items-center gap-1.5 relative">
-          <svg class="w-4 h-4 text-indigo-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4" />
-          </svg>
-          <span>Saved Records</span>
-          <span id="savedCountBadge" class="ml-0.5 px-1.5 py-0.2 rounded-full text-[11px] font-semibold bg-indigo-600 text-white">0</span>
-        </button>
-
-        <button type="button" onclick="saveCurrentInvoice()" class="px-3 py-2 rounded-lg text-xs sm:text-sm font-medium bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm transition flex items-center gap-1.5">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" />
-          </svg>
-          <span>Save Record</span>
-        </button>
-
-        <button type="button" onclick="printInvoice()" class="px-3 py-2 rounded-lg text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition flex items-center gap-1.5" title="Open system print dialog">
-          <svg class="w-4 h-4 text-slate-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
-          </svg>
-          <span class="hidden md:inline">Print</span>
-        </button>
-
-        <button type="button" id="downloadPdfBtn" onclick="downloadPDF()" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm transition flex items-center gap-1.5">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-          </svg>
-          <span>Download PDF</span>
-        </button>
-      </div>
+  <!-- Top Action Bar -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-badge">Gateway</span>
+      <h1>Concert & Performance Invoice Generator</h1>
+      <span id="syncStatus" class="sync-pill syncing" title="Google Sheets Cloud Sync Status">
+        <span class="sync-dot"></span>
+        <span id="syncLabel">Connecting...</span>
+      </span>
+    </div>
+    <div class="toolbar">
+      <button class="btn-secondary" onclick="syncFromCloud(true)" title="Pull latest records from Google Sheets">↻ Sync Now</button>
+      <button class="btn-secondary" onclick="newInvoice()">+ New Invoice</button>
+      <button class="btn-secondary" onclick="openRecordsModal()">Saved Records (<span id="recordCount">0</span>)</button>
+      <button class="btn-success" onclick="saveRecord()">Save Record</button>
+      <button class="btn-primary" onclick="downloadPDF()">Download PDF</button>
     </div>
   </header>
 
-  <!-- Mobile Tab Switcher (Edit vs Preview) -->
-  <div class="no-print lg:hidden bg-white border-b border-slate-200 px-4 py-2 flex gap-2 sticky top-[57px] z-20">
-    <button type="button" id="tabEditBtn" onclick="switchMobileTab('edit')" class="flex-1 py-2 text-xs font-semibold rounded-lg bg-slate-900 text-white transition">
-      1. Edit Details
-    </button>
-    <button type="button" id="tabPreviewBtn" onclick="switchMobileTab('preview')" class="flex-1 py-2 text-xs font-semibold rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
-      2. Preview PDF
-    </button>
-  </div>
+  <!-- Main Editor + Live Preview -->
+  <main class="workspace">
 
-  <!-- Main Workspace: Split Screen (Left Controls / Right Live Document) -->
-  <main class="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    <!-- Left Column: Input Form -->
+    <section class="editor-card">
 
-    <!-- LEFT PANEL: Form Editor (Hidden on Print) -->
-    <section id="editorPanel" class="no-print lg:col-span-5 xl:col-span-5 space-y-5">
-
-      <!-- Card 1: Issuer / Band Details (Collapsible) -->
-      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-        <button type="button" onclick="toggleSection('issuerSection', 'issuerChevron')" class="w-full px-5 py-3.5 bg-slate-50/70 hover:bg-slate-50 flex items-center justify-between text-left border-b border-slate-100 transition">
-          <div class="flex items-center gap-2.5">
-            <span class="w-2 h-2 rounded-full bg-indigo-600"></span>
-            <h2 class="text-sm font-semibold text-slate-800">Band / Issuer Profile</h2>
-            <span class="text-xs text-slate-400 font-normal">(Saved automatically)</span>
+      <details class="issuer-box">
+        <summary>Band / Issuer Profile (Gateway)</summary>
+        <div class="issuer-fields">
+          <div class="field">
+            <label>Group / Business Name</label>
+            <input type="text" id="issuerName" value="Gateway" oninput="renderInvoice()" />
           </div>
-          <svg id="issuerChevron" class="w-4 h-4 text-slate-500 transform transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
-          </svg>
-        </button>
-
-        <div id="issuerSection" class="p-5 space-y-4 hidden">
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            <div>
-              <label class="block text-xs font-medium text-slate-600 mb-1">Group / Issuer Name</label>
-              <input type="text" id="issuerName" value="Gateway" oninput="saveIssuerSettings(); renderInvoice()" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none" />
-            </div>
-            <div>
-              <label class="block text-xs font-medium text-slate-600 mb-1">Tagline / Subtitle</label>
-              <input type="text" id="issuerTagline" value="Live Musical Performance & Entertainment" oninput="saveIssuerSettings(); renderInvoice()" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none" />
-            </div>
+          <div class="field">
+            <label>Tagline / Subtitle</label>
+            <input type="text" id="issuerTagline" value="Live Musical Performance & Entertainment" oninput="renderInvoice()" />
           </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            <div>
-              <label class="block text-xs font-medium text-slate-600 mb-1">Contact Email <span class="text-slate-400 font-normal">(optional)</span></label>
-              <input type="email" id="issuerEmail" placeholder="booking@gatewayband.com" oninput="saveIssuerSettings(); renderInvoice()" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none" />
-            </div>
-            <div>
-              <label class="block text-xs font-medium text-slate-600 mb-1">Contact Phone <span class="text-slate-400 font-normal">(optional)</span></label>
-              <input type="text" id="issuerPhone" placeholder="(555) 234-5678" oninput="saveIssuerSettings(); renderInvoice()" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none" />
-            </div>
+          <div class="field">
+            <label>Contact / Address / Tax Info (Optional — blank lines omitted)</label>
+            <textarea id="issuerContact" placeholder="e.g., Southern California&#10;booking@gatewaytrio.com&#10;(555) 123-4567" oninput="renderInvoice()"></textarea>
           </div>
+        </div>
+      </details>
 
-          <div>
-            <label class="block text-xs font-medium text-slate-600 mb-1">Mailing Address / Tax ID <span class="text-slate-400 font-normal">(optional — hidden if blank)</span></label>
-            <input type="text" id="issuerAddress" placeholder="e.g., Hemet, CA • EIN / W-9 on file" oninput="saveIssuerSettings(); renderInvoice()" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none" />
+      <!-- Invoice & Dates -->
+      <div class="form-section">
+        <div class="section-title">Audit & Concert Dates</div>
+        <div class="grid-2">
+          <div class="field">
+            <label>Invoice Number</label>
+            <input type="text" id="invoiceNumber" value="GW-2026-001" oninput="renderInvoice()" />
+          </div>
+          <div class="field">
+            <label>Audit Status</label>
+            <select id="status" onchange="renderInvoice()">
+              <option value="PAID">Paid (Settled)</option>
+              <option value="PENDING">Pending / Unpaid</option>
+              <option value="COMP">Comp / Promotional</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label>Performance / Concert Date</label>
+            <input type="date" id="performanceDate" onchange="renderInvoice()" />
+          </div>
+          <div class="field">
+            <label>Invoice Record Date</label>
+            <input type="date" id="invoiceDate" onchange="renderInvoice()" />
           </div>
         </div>
       </div>
 
-      <!-- Card 2: Invoice Metadata & Payment Status -->
-      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-4">
-        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-          <div class="flex items-center gap-2">
-            <span class="w-2 h-2 rounded-full bg-slate-800"></span>
-            <h2 class="text-sm font-semibold text-slate-800">Invoice &amp; Payment Metadata</h2>
-          </div>
-          <span class="text-[11px] font-medium text-slate-400 uppercase tracking-wider">Audit Info</span>
+      <!-- Venue / Client Info -->
+      <div class="form-section">
+        <div class="section-title">Venue / Engagement Details</div>
+        <div class="field">
+          <label>Venue / Event Name</label>
+          <input type="text" id="venueName" placeholder="e.g., Freedom Village Retirement Community" oninput="renderInvoice()" />
         </div>
+        <div class="field">
+          <label>Promoter / Contact / Address Details (Optional)</label>
+          <textarea id="clientDetails" placeholder="e.g., Lake Forest, CA&#10;Attn: Activities Director" oninput="renderInvoice()"></textarea>
+        </div>
+      </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-          <div>
-            <label class="block text-xs font-medium text-slate-600 mb-1">Invoice Number</label>
-            <input type="text" id="invoiceNumber" oninput="renderInvoice()" class="w-full font-mono rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none" />
+      <!-- Line Items -->
+      <div class="form-section">
+        <div class="section-title">
+          <span>Performance Line Items</span>
+        </div>
+        <div class="presets">
+          <button type="button" class="preset-btn" onclick="addLineItem('Live Musical Performance — Gateway', 1, 0)">+ Performance Fee</button>
+          <button type="button" class="preset-btn" onclick="addLineItem('PA & Sound Reinforcement Equipment', 1, 0)">+ Sound / PA</button>
+          <button type="button" class="preset-btn" onclick="addLineItem('Travel & Mileage Allowance', 1, 0)">+ Travel</button>
+          <button type="button" class="preset-btn" onclick="addLineItem('', 1, 0)">+ Custom Line</button>
+        </div>
+        <div id="lineItemsContainer"></div>
+      </div>
+
+      <!-- Adjustments & Payment Tracking -->
+      <div class="form-section">
+        <div class="section-title">Payment & Adjustments</div>
+        <div class="grid-2">
+          <div class="field">
+            <label>Discount ($)</label>
+            <input type="number" id="discount" min="0" step="0.01" value="0" oninput="renderInvoice()" />
           </div>
-          <div>
-            <label class="block text-xs font-medium text-slate-600 mb-1">Performance Date</label>
-            <input type="date" id="performanceDate" oninput="renderInvoice()" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none" />
-          </div>
-          <div>
-            <label class="block text-xs font-medium text-slate-600 mb-1">Invoice Date</label>
-            <input type="date" id="invoiceDate" oninput="renderInvoice()" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none" />
+          <div class="field">
+            <label>Deposit / Retainer Paid ($)</label>
+            <input type="number" id="deposit" min="0" step="0.01" value="0" oninput="renderInvoice()" />
           </div>
         </div>
-
-        <!-- Status Badge Selector -->
-        <div>
-          <label class="block text-xs font-medium text-slate-600 mb-1.5">Audit Payment Status</label>
-          <div class="grid grid-cols-3 gap-2" id="statusSelector">
-            <button type="button" data-status="Paid" onclick="setPaymentStatus('Paid')" class="status-btn py-2 px-3 rounded-lg border text-xs font-semibold flex items-center justify-center gap-1.5 transition">
-              <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Paid
-            </button>
-            <button type="button" data-status="Pending / Unpaid" onclick="setPaymentStatus('Pending / Unpaid')" class="status-btn py-2 px-3 rounded-lg border text-xs font-semibold flex items-center justify-center gap-1.5 transition">
-              <span class="w-2 h-2 rounded-full bg-amber-500"></span> Pending / Unpaid
-            </button>
-            <button type="button" data-status="Comp / Promotional" onclick="setPaymentStatus('Comp / Promotional')" class="status-btn py-2 px-3 rounded-lg border text-xs font-semibold flex items-center justify-center gap-1.5 transition">
-              <span class="w-2 h-2 rounded-full bg-indigo-500"></span> Comp / Promo
-            </button>
-          </div>
-        </div>
-
-        <!-- Payment Method & Reference -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-          <div>
-            <label class="block text-xs font-medium text-slate-600 mb-1">Payment Method</label>
-            <select id="paymentMethod" onchange="renderInvoice()" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none">
+        <div class="grid-2">
+          <div class="field">
+            <label>Payment Method</label>
+            <select id="paymentMethod" onchange="renderInvoice()">
               <option value="Check">Check</option>
               <option value="Cash">Cash</option>
               <option value="Zelle / Venmo">Zelle / Venmo</option>
-              <option value="ACH / Bank Transfer">ACH / Bank Transfer</option>
-              <option value="Credit Card">Credit Card</option>
-              <option value="Other">Other</option>
+              <option value="ACH / Direct Deposit">ACH / Direct Deposit</option>
+              <option value="Square / Card">Square / Card</option>
+              <option value="Not Yet Received">Not Yet Received</option>
             </select>
           </div>
-          <div>
-            <label class="block text-xs font-medium text-slate-600 mb-1">Check # / Transaction Ref <span class="text-slate-400 font-normal">(optional)</span></label>
-            <input type="text" id="paymentRef" placeholder="e.g., Check #1048 or Zelle ID" oninput="renderInvoice()" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none" />
+          <div class="field">
+            <label>Check # / Transaction Ref (Optional)</label>
+            <input type="text" id="paymentRef" placeholder="e.g., Check #1042" oninput="renderInvoice()" />
           </div>
         </div>
-      </div>
-
-      <!-- Card 3: Venue / Client Details -->
-      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-4">
-        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-          <div class="flex items-center gap-2">
-            <span class="w-2 h-2 rounded-full bg-slate-800"></span>
-            <h2 class="text-sm font-semibold text-slate-800">Venue / Event Organizer</h2>
-          </div>
-          <span class="text-[11px] text-slate-400">Blank fields are omitted</span>
+        <div class="field">
+          <label>Internal Audit / Set Notes (Shown on Invoice)</label>
+          <textarea id="notes" placeholder="e.g., Two 45-minute sets. Settled in full after show." oninput="renderInvoice()"></textarea>
         </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-          <div>
-            <label class="block text-xs font-medium text-slate-600 mb-1">Venue or Organizer Name</label>
-            <input type="text" id="clientName" placeholder="e.g., Soboba Casino Resort / City Summer Concert" oninput="renderInvoice()" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none" />
-          </div>
-          <div>
-            <label class="block text-xs font-medium text-slate-600 mb-1">Contact Person / Promoter</label>
-            <input type="text" id="clientContact" placeholder="e.g., Sarah Jenkins, Talent Buyer" oninput="renderInvoice()" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none" />
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-          <div>
-            <label class="block text-xs font-medium text-slate-600 mb-1">Venue Address / City</label>
-            <input type="text" id="clientAddress" placeholder="e.g., 22777 Soboba Rd, San Jacinto, CA" oninput="renderInvoice()" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none" />
-          </div>
-          <div>
-            <label class="block text-xs font-medium text-slate-600 mb-1">Client Email or Phone</label>
-            <input type="text" id="clientEmailPhone" placeholder="e.g., events@venue.com • (951) 555-0192" oninput="renderInvoice()" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none" />
-          </div>
-        </div>
-      </div>
-
-      <!-- Card 4: Line Items & Financials -->
-      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-          <div class="flex items-center gap-2">
-            <span class="w-2 h-2 rounded-full bg-slate-800"></span>
-            <h2 class="text-sm font-semibold text-slate-800">Performance Line Items</h2>
-          </div>
-        </div>
-
-        <!-- Quick-Add Preset Pills -->
-        <div class="flex flex-wrap gap-1.5">
-          <button type="button" onclick="addLineItem('Live Musical Performance — Full Band (2 Sets)', 1, 1200)" class="px-2.5 py-1.5 rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-medium transition">
-            + Performance Fee
-          </button>
-          <button type="button" onclick="addLineItem('Sound System / PA & Lighting Production', 1, 350)" class="px-2.5 py-1.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-medium transition">
-            + Sound / PA Equipment
-          </button>
-          <button type="button" onclick="addLineItem('Travel & Mileage Reimbursement', 1, 100)" class="px-2.5 py-1.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-medium transition">
-            + Travel / Mileage
-          </button>
-          <button type="button" onclick="addLineItem('', 1, 0)" class="px-2.5 py-1.5 rounded-md bg-white hover:bg-slate-50 text-slate-700 border border-dashed border-slate-300 text-xs font-medium transition">
-            + Custom Item
-          </button>
-        </div>
-
-        <!-- Dynamic Line Item Rows -->
-        <div id="lineItemsContainer" class="space-y-3">
-          <!-- Populated via JS -->
-        </div>
-
-        <!-- Adjustments: Discount & Deposit Paid -->
-        <div class="pt-3 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-          <div>
-            <label class="block text-xs font-medium text-slate-600 mb-1">Discount / Promo Deduction ($)</label>
-            <input type="number" id="discountAmount" min="0" step="0.01" value="0" oninput="renderInvoice()" class="w-full font-mono rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none" />
-          </div>
-          <div>
-            <label class="block text-xs font-medium text-slate-600 mb-1">Deposit / Retainer Already Paid ($)</label>
-            <input type="number" id="depositAmount" min="0" step="0.01" value="0" oninput="renderInvoice()" class="w-full font-mono rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none" />
-          </div>
-        </div>
-      </div>
-
-      <!-- Card 5: Audit Memo & Notes -->
-      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-3">
-        <div class="flex items-center justify-between">
-          <label for="auditNotes" class="text-sm font-semibold text-slate-800 flex items-center gap-2">
-            <span class="w-2 h-2 rounded-full bg-slate-800"></span>
-            Notes / Internal Audit Memo
-          </label>
-          <span class="text-xs text-slate-400">Appears on bottom of invoice</span>
-        </div>
-        <textarea id="auditNotes" rows="3" placeholder="e.g., Internal audit record for Saturday evening showcase. Settlement verified with venue manager; check deposited to Gateway band account." oninput="renderInvoice()" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none"></textarea>
       </div>
 
     </section>
 
-    <!-- RIGHT PANEL: Live Print-Ready Invoice Preview -->
-    <section id="previewPanel" class="print-container lg:col-span-7 xl:col-span-7 flex flex-col items-center">
-      <!-- Helper banner (Hidden on Print) -->
-      <div class="no-print w-full max-w-[8.5in] mb-3 flex items-center justify-between text-xs text-slate-500 px-1">
-        <span class="flex items-center gap-1.5">
-          <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-          </svg>
-          Live US Letter Preview (8.5" × 11")
-        </span>
-        <span id="pdfFilenamePreview" class="font-mono text-[11px] text-slate-400 truncate max-w-[260px] sm:max-w-none">
-          Gateway_Invoice_GW-2026-001.pdf
-        </span>
+    <!-- Right Column: Live Document Preview -->
+    <section class="preview-wrapper">
+      <div class="preview-label">
+        <span>LIVE DOCUMENT PREVIEW (US LETTER — INTERNAL AUDIT RECORD)</span>
+        <span>No email will be sent</span>
       </div>
 
-      <!-- THE ACTUAL INVOICE DOCUMENT (Captured by html2pdf & @media print) -->
-      <div id="invoiceDocument" class="invoice-sheet rounded-sm p-8 sm:p-12 flex flex-col justify-between text-slate-900 border border-slate-200/80">
+      <div id="invoice-sheet">
         <div>
-          <!-- Top Accent Bar -->
-          <div class="h-1.5 w-full bg-slate-900 mb-8 rounded-xs"></div>
-
-          <!-- Header Row: Band Branding & Invoice Title -->
-          <div class="flex flex-col sm:flex-row justify-between items-start gap-6 pb-8 border-b border-slate-200">
-            <!-- Issuer Info -->
-            <div class="space-y-1">
-              <h1 id="prevIssuerName" class="text-3xl font-bold tracking-tight text-slate-900 uppercase">Gateway</h1>
-              <p id="prevIssuerTagline" class="text-sm font-medium text-slate-600">Live Musical Performance &amp; Entertainment</p>
-              <div id="prevIssuerContactBlock" class="pt-2 text-xs text-slate-500 space-y-0.5">
-                <p id="prevIssuerEmailPhone"></p>
-                <p id="prevIssuerAddress"></p>
-              </div>
+          <!-- Header -->
+          <div class="inv-header">
+            <div class="inv-issuer">
+              <h2 id="prevIssuerName">Gateway</h2>
+              <div class="tagline" id="prevIssuerTagline">Live Musical Performance & Entertainment</div>
+              <div class="contact-lines" id="prevIssuerContact"></div>
             </div>
-
-            <!-- Document Type, Number & Status Badge -->
-            <div class="sm:text-right flex flex-col sm:items-end">
-              <span class="text-xs font-bold uppercase tracking-[0.2em] text-slate-400">Performance Invoice</span>
-              <p id="prevInvoiceNumber" class="font-mono text-xl font-bold text-slate-900 mt-1">GW-2026-001</p>
-
-              <!-- Dynamic Status Stamp -->
-              <div id="prevStatusBadge" class="mt-3 inline-flex items-center px-3 py-1 rounded border text-xs font-bold uppercase tracking-wider bg-emerald-50 text-emerald-800 border-emerald-300">
-                PAID
-              </div>
+            <div class="inv-title-block">
+              <h3>INVOICE</h3>
+              <div class="inv-number" id="prevInvoiceNumber">#GW-2026-001</div>
+              <div id="prevStatusStamp" class="status-stamp stamp-paid">PAID</div>
             </div>
           </div>
 
-          <!-- Two-Column Metadata & Client Section -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-8 py-7 border-b border-slate-200">
-            <!-- Left: Billed To / Venue -->
-            <div>
-              <h3 class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Venue / Event Organizer</h3>
-              <p id="prevClientName" class="text-base font-bold text-slate-900">Venue / Event Name</p>
-              <div class="mt-1 text-sm text-slate-600 space-y-0.5">
-                <p id="prevClientContact"></p>
-                <p id="prevClientAddress"></p>
-                <p id="prevClientEmailPhone" class="text-xs text-slate-500 pt-0.5"></p>
-              </div>
+          <!-- Meta Grid -->
+          <div class="inv-meta-grid">
+            <div class="meta-box">
+              <h4>Engagement / Billed To</h4>
+              <div class="venue-name" id="prevVenueName">Venue / Event Name</div>
+              <div class="client-text" id="prevClientDetails"></div>
             </div>
-
-            <!-- Right: Event & Audit Dates / Payment Details -->
-            <div class="sm:pl-6 sm:border-l border-slate-100">
-              <h3 class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Engagement &amp; Payment Details</h3>
-              <dl class="space-y-1.5 text-sm">
-                <div class="flex justify-between gap-4">
-                  <dt class="text-slate-500">Performance Date:</dt>
-                  <dd id="prevPerformanceDate" class="font-semibold text-slate-900">—</dd>
-                </div>
-                <div class="flex justify-between gap-4">
-                  <dt class="text-slate-500">Invoice Date:</dt>
-                  <dd id="prevInvoiceDate" class="font-medium text-slate-800">—</dd>
-                </div>
-                <div class="flex justify-between gap-4">
-                  <dt class="text-slate-500">Payment Method:</dt>
-                  <dd id="prevPaymentMethod" class="font-medium text-slate-800">Check</dd>
-                </div>
-                <div id="prevPaymentRefRow" class="flex justify-between gap-4 hidden">
-                  <dt class="text-slate-500">Reference / Check #:</dt>
-                  <dd id="prevPaymentRef" class="font-mono text-xs font-semibold text-slate-800 bg-slate-100 px-1.5 py-0.5 rounded">—</dd>
-                </div>
-              </dl>
+            <div class="meta-box">
+              <h4>Engagement Record</h4>
+              <table class="meta-table">
+                <tr>
+                  <td>Performance Date:</td>
+                  <td id="prevPerfDate">—</td>
+                </tr>
+                <tr>
+                  <td>Invoice Date:</td>
+                  <td id="prevInvDate">—</td>
+                </tr>
+                <tr>
+                  <td>Payment Method:</td>
+                  <td id="prevPayMethod">Check</td>
+                </tr>
+                <tr id="prevPayRefRow" style="display:none;">
+                  <td>Reference:</td>
+                  <td id="prevPayRef"></td>
+                </tr>
+              </table>
             </div>
           </div>
 
           <!-- Line Items Table -->
-          <div class="mt-7">
-            <table class="w-full text-left border-collapse">
-              <thead>
-                <tr class="border-b-2 border-slate-900 text-[11px] font-bold uppercase tracking-wider text-slate-600">
-                  <th class="py-2.5 pr-4">Description of Services</th>
-                  <th class="py-2.5 px-3 text-right w-20">Qty / Hrs</th>
-                  <th class="py-2.5 px-3 text-right w-28">Rate</th>
-                  <th class="py-2.5 pl-3 text-right w-32">Amount</th>
-                </tr>
-              </thead>
-              <tbody id="prevLineItemsBody" class="divide-y divide-slate-200 text-sm">
-                <!-- Rendered dynamically -->
-              </tbody>
-            </table>
-          </div>
+          <table class="inv-table">
+            <thead>
+              <tr>
+                <th style="width: 54%;">Description</th>
+                <th class="num" style="width: 12%;">Qty</th>
+                <th class="num" style="width: 17%;">Rate</th>
+                <th class="num" style="width: 17%;">Amount</th>
+              </tr>
+            </thead>
+            <tbody id="prevItemsBody"></tbody>
+          </table>
 
-          <!-- Totals Summary Block -->
-          <div class="mt-6 flex justify-end">
-            <div class="w-full sm:w-72 space-y-2 text-sm">
-              <div class="flex justify-between text-slate-600">
+          <!-- Totals -->
+          <div class="inv-summary">
+            <div class="totals-box">
+              <div class="totals-row">
                 <span>Subtotal</span>
-                <span id="prevSubtotal" class="font-mono font-medium text-slate-900">$0.00</span>
+                <span id="prevSubtotal">$0.00</span>
               </div>
-
-              <div id="prevDiscountRow" class="flex justify-between text-slate-600 hidden">
-                <span>Discount / Promo</span>
-                <span id="prevDiscount" class="font-mono text-rose-600">-$0.00</span>
+              <div class="totals-row" id="prevDiscountRow" style="display:none;">
+                <span>Discount</span>
+                <span id="prevDiscount">-$0.00</span>
               </div>
-
-              <div id="prevDepositRow" class="flex justify-between text-slate-600 hidden">
+              <div class="totals-row grand">
+                <span>Total Fee</span>
+                <span id="prevTotal">$0.00</span>
+              </div>
+              <div class="totals-row" id="prevDepositRow" style="display:none;">
                 <span>Deposit / Retainer Paid</span>
-                <span id="prevDeposit" class="font-mono text-emerald-700">-$0.00</span>
+                <span id="prevDeposit">-$0.00</span>
               </div>
-
-              <div class="pt-2.5 border-t-2 border-slate-900 flex justify-between items-baseline">
-                <span id="prevFinalTotalLabel" class="font-bold text-slate-900 uppercase tracking-wide text-xs">Total Paid</span>
-                <span id="prevFinalTotalAmount" class="font-mono text-xl font-bold text-slate-900">$0.00</span>
-              </div>
-
-              <div id="prevBalanceDueNote" class="flex justify-between text-xs text-slate-500 pt-0.5 hidden">
-                <span>Remaining Balance Due</span>
-                <span id="prevBalanceDueValue" class="font-mono font-semibold text-slate-700">$0.00</span>
+              <div class="totals-row balance">
+                <span id="prevBalanceLabel">Balance Due</span>
+                <span id="prevBalance">$0.00</span>
               </div>
             </div>
           </div>
 
-          <!-- Notes / Audit Memo -->
-          <div id="prevNotesSection" class="mt-10 pt-5 border-t border-slate-200 hidden">
-            <h4 class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Notes &amp; Internal Audit Record</h4>
-            <p id="prevNotesText" class="text-xs leading-relaxed text-slate-600 whitespace-pre-line"></p>
+          <!-- Notes -->
+          <div class="inv-notes" id="prevNotesBox" style="display:none;">
+            <strong>Engagement & Audit Notes</strong>
+            <div id="prevNotes"></div>
           </div>
         </div>
 
-        <!-- Document Footer -->
-        <div class="mt-12 pt-4 border-t border-slate-200 flex flex-col sm:flex-row justify-between items-center gap-2 text-[11px] text-slate-400">
-          <span id="prevFooterLeft">Gateway • Internal Accounting &amp; Performance Record</span>
-          <span id="prevFooterRight" class="font-mono">Generated for Audit Purposes</span>
+        <!-- Footer -->
+        <div class="inv-footer">
+          <span>Gateway — Internal Accounting & Performance Audit Record</span>
+          <span id="prevFooterId">GW-2026-001</span>
         </div>
       </div>
     </section>
+
   </main>
 
-  <!-- SLIDE-OVER DRAWER: Saved Audit Records & Backup -->
-  <div id="historyOverlay" onclick="toggleHistoryDrawer()" class="no-print fixed inset-0 bg-slate-950/50 backdrop-blur-xs z-40 hidden transition-opacity"></div>
-  <aside id="historyDrawer" class="no-print fixed top-0 right-0 h-full w-full max-w-md bg-white shadow-2xl z-50 transform translate-x-full transition-transform duration-300 flex flex-col border-l border-slate-200">
-    <!-- Drawer Header -->
-    <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between">
-      <div>
-        <h2 class="font-bold text-base">Saved Concert Invoices</h2>
-        <p class="text-xs text-slate-400">Stored locally in this browser for audit history</p>
+  <!-- Saved Records Modal -->
+  <div id="recordsModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Saved Concert Invoices (Synced with Google Sheets)</h3>
+        <div style="display:flex; gap:8px;">
+          <button class="btn-outline" onclick="exportBackupJSON()">Export JSON</button>
+          <button class="btn-secondary" onclick="closeRecordsModal()">Close</button>
+        </div>
       </div>
-      <button type="button" onclick="toggleHistoryDrawer()" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-        </svg>
-      </button>
+      <div class="modal-body" id="recordsList"></div>
     </div>
+  </div>
 
-    <!-- Search & Backup Bar -->
-    <div class="p-4 bg-slate-50 border-b border-slate-200 space-y-3">
-      <input type="text" id="historySearch" placeholder="Search by venue, invoice #, or date..." oninput="renderSavedList()" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:border-indigo-500 outline-none" />
-
-      <div class="flex items-center justify-between gap-2">
-        <button type="button" onclick="exportBackupJSON()" class="flex-1 py-1.5 px-3 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-xs font-medium text-slate-700 flex items-center justify-center gap-1.5 transition">
-          <svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-          </svg>
-          Export JSON Backup
-        </button>
-        <label class="flex-1 py-1.5 px-3 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-xs font-medium text-slate-700 flex items-center justify-center gap-1.5 cursor-pointer transition">
-          <svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
-          </svg>
-          Import Backup
-          <input type="file" accept=".json" onchange="importBackupJSON(event)" class="hidden" />
-        </label>
-      </div>
-    </div>
-
-    <!-- Saved Invoices List -->
-    <div id="savedInvoicesList" class="flex-1 overflow-y-auto p-4 space-y-3">
-      <!-- Populated dynamically -->
-    </div>
-
-    <!-- Summary Footer in Drawer -->
-    <div class="p-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs text-slate-600">
-      <span>Total Saved Audit Volume:</span>
-      <span id="drawerTotalVolume" class="font-mono font-bold text-sm text-slate-900">$0.00</span>
-    </div>
-  </aside>
-
-  <!-- Toast Notification Container (No alert() ever used) -->
-  <div id="toastContainer" class="no-print fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+  <div id="toast" class="toast"></div>
 
   <script>
-    /**
-     * Gateway Concert & Performance Invoice Generator
-     * State & LocalStorage Keys
-     */
-    const STORAGE_KEYS = {
-      ISSUER: 'gateway_invoice_issuer_v1',
-      RECORDS: 'gateway_invoice_records_v1',
-      LAST_SEQ: 'gateway_invoice_seq_v1'
-    };
+    const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwzzZlmrFsWj3trL8cgqLcuhtDj84St0nW-oHd5d_KjLH0YPZ21ohYmsV3c0UbQlQpgfg/exec";
+    const LOCAL_CACHE_KEY = "gateway_concert_invoices_v2";
+    const ISSUER_CACHE_KEY = "gateway_issuer_profile_v1";
 
-    // Application State
-    let appState = {
-      paymentStatus: 'Paid',
-      lineItems: [
-        { id: cryptoId(), description: 'Live Musical Performance — Full Band (2 Sets)', qty: 1, rate: 1200 }
-      ]
-    };
+    let currentRecordId = null;
+    let lineItems = [];
+    let cachedRecords = [];
 
-    // Helper for unique row IDs
-    function cryptoId() {
-      return 'item_' + Math.random().toString(36).substring(2, 9);
+    // Initialize on load
+    window.addEventListener("DOMContentLoaded", async () => {
+      loadIssuerProfile();
+      loadLocalCache();
+      setDefaultDates();
+      autoAssignNextInvoiceNumber();
+      addLineItem("Live Musical Performance — Gateway", 1, 300);
+      renderInvoice();
+      await syncFromCloud(false);
+    });
+
+    function setSyncState(state, text) {
+      const pill = document.getElementById("syncStatus");
+      const label = document.getElementById("syncLabel");
+      pill.className = "sync-pill " + state;
+      label.textContent = text;
     }
 
-    // Format currency cleanly ($1,200.00)
-    function formatMoney(num) {
-      const val = parseFloat(num) || 0;
-      return val.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+    function setDefaultDates() {
+      const today = new Date().toISOString().split("T")[0];
+      document.getElementById("performanceDate").value = today;
+      document.getElementById("invoiceDate").value = today;
     }
 
-    // Format YYYY-MM-DD into readable Month DD, YYYY without timezone shift
-    function formatReadableDate(dateStr) {
-      if (!dateStr) return '—';
-      const parts = dateStr.split('-');
-      if (parts.length !== 3) return dateStr;
-      const year = parseInt(parts[0], 10);
-      const month = parseInt(parts[1], 10) - 1;
-      const day = parseInt(parts[2], 10);
-      const dateObj = new Date(year, month, day);
-      return dateObj.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    function loadIssuerProfile() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(ISSUER_CACHE_KEY));
+        if (saved) {
+          document.getElementById("issuerName").value = saved.name || "Gateway";
+          document.getElementById("issuerTagline").value = saved.tagline || "Live Musical Performance & Entertainment";
+          document.getElementById("issuerContact").value = saved.contact || "";
+        }
+      } catch (e) {}
     }
 
-    // Today's date in local YYYY-MM-DD format
-    function getTodayISO() {
-      const now = new Date();
-      const y = now.getFullYear();
-      const m = String(now.getMonth() + 1).padStart(2, '0');
-      const d = String(now.getDate()).padStart(2, '0');
-      return `${y}-${m}-${d}`;
+    function saveIssuerProfile() {
+      const profile = {
+        name: document.getElementById("issuerName").value,
+        tagline: document.getElementById("issuerTagline").value,
+        contact: document.getElementById("issuerContact").value
+      };
+      localStorage.setItem(ISSUER_CACHE_KEY, JSON.stringify(profile));
     }
 
-    // Generate next sequential invoice number (e.g., GW-2026-001)
-    function getNextInvoiceNumber() {
+    function loadLocalCache() {
+      try {
+        cachedRecords = JSON.parse(localStorage.getItem(LOCAL_CACHE_KEY)) || [];
+      } catch (e) {
+        cachedRecords = [];
+      }
+      document.getElementById("recordCount").textContent = cachedRecords.length;
+    }
+
+    function saveLocalCache(records) {
+      cachedRecords = records;
+      localStorage.setItem(LOCAL_CACHE_KEY, JSON.stringify(cachedRecords));
+      document.getElementById("recordCount").textContent = cachedRecords.length;
+    }
+
+    function autoAssignNextInvoiceNumber() {
       const year = new Date().getFullYear();
-      let seq = parseInt(localStorage.getItem(STORAGE_KEYS.LAST_SEQ) || '0', 10) + 1;
-      const records = getSavedRecords();
-      // Ensure sequence is always higher than existing records
-      records.forEach(rec => {
-        const match = (rec.invoiceNumber || '').match(/(\d+)$/);
+      let maxNum = 0;
+      cachedRecords.forEach(r => {
+        const match = (r.invoiceNumber || "").match(/(\d+)$/);
         if (match) {
           const num = parseInt(match[1], 10);
-          if (num >= seq) seq = num + 1;
+          if (num > maxNum) maxNum = num;
         }
       });
-      return `GW-${year}-${String(seq).padStart(3, '0')}`;
+      const nextStr = String(maxNum + 1).padStart(3, "0");
+      document.getElementById("invoiceNumber").value = `GW-${year}-${nextStr}`;
     }
 
-    // Show non-blocking toast notification
-    function showToast(message, type = 'success') {
-      const container = document.getElementById('toastContainer');
-      const toast = document.createElement('div');
-      const bgClass = type === 'error'
-        ? 'bg-rose-900 border-rose-700 text-white'
-        : type === 'info'
-          ? 'bg-slate-900 border-slate-700 text-white'
-          : 'bg-emerald-900 border-emerald-700 text-white';
-
-      toast.className = `animate-toast pointer-events-auto px-4 py-3 rounded-xl border shadow-lg text-xs sm:text-sm font-medium flex items-center gap-2.5 ${bgClass}`;
-      toast.innerHTML = `
-        <span class="w-2 h-2 rounded-full ${type === 'error' ? 'bg-rose-400' : type === 'info' ? 'bg-indigo-400' : 'bg-emerald-400'}"></span>
-        <span>${escapeHtml(message)}</span>
-      `;
-      container.appendChild(toast);
-      setTimeout(() => {
-        toast.style.opacity = '0';
-        toast.style.transition = 'opacity 0.25s ease';
-        setTimeout(() => toast.remove(), 250);
-      }, 3000);
-    }
-
-    // Escape HTML to prevent XSS in dynamic templates
-    function escapeHtml(str) {
-      if (str === null || str === undefined) return '';
-      return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#039;');
-    }
-
-    // Toggle collapsible card sections
-    function toggleSection(sectionId, chevronId) {
-      const section = document.getElementById(sectionId);
-      const chevron = document.getElementById(chevronId);
-      section.classList.toggle('hidden');
-      chevron.classList.toggle('rotate-180');
-    }
-
-    // Switch mobile tabs between Editor and Live Preview
-    function switchMobileTab(tab) {
-      const editor = document.getElementById('editorPanel');
-      const preview = document.getElementById('previewPanel');
-      const editBtn = document.getElementById('tabEditBtn');
-      const previewBtn = document.getElementById('tabPreviewBtn');
-
-      if (tab === 'edit') {
-        editor.classList.remove('hidden');
-        preview.classList.add('hidden', 'lg:flex');
-        editBtn.className = 'flex-1 py-2 text-xs font-semibold rounded-lg bg-slate-900 text-white transition';
-        previewBtn.className = 'flex-1 py-2 text-xs font-semibold rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
-      } else {
-        editor.classList.add('hidden', 'lg:block');
-        preview.classList.remove('hidden');
-        preview.classList.add('flex');
-        previewBtn.className = 'flex-1 py-2 text-xs font-semibold rounded-lg bg-slate-900 text-white transition';
-        editBtn.className = 'flex-1 py-2 text-xs font-semibold rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
-      }
-    }
-
-    // Load & Save Issuer Profile Settings
-    function loadIssuerSettings() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEYS.ISSUER);
-        if (raw) {
-          const data = JSON.parse(raw);
-          if (data.name !== undefined) document.getElementById('issuerName').value = data.name;
-          if (data.tagline !== undefined) document.getElementById('issuerTagline').value = data.tagline;
-          if (data.email !== undefined) document.getElementById('issuerEmail').value = data.email;
-          if (data.phone !== undefined) document.getElementById('issuerPhone').value = data.phone;
-          if (data.address !== undefined) document.getElementById('issuerAddress').value = data.address;
-        }
-      } catch (e) {
-        console.error('Error loading issuer settings:', e);
-      }
-    }
-
-    function saveIssuerSettings() {
-      try {
-        const data = {
-          name: document.getElementById('issuerName').value,
-          tagline: document.getElementById('issuerTagline').value,
-          email: document.getElementById('issuerEmail').value,
-          phone: document.getElementById('issuerPhone').value,
-          address: document.getElementById('issuerAddress').value
-        };
-        localStorage.setItem(STORAGE_KEYS.ISSUER, JSON.stringify(data));
-      } catch (e) {
-        console.error('Error saving issuer settings:', e);
-      }
-    }
-
-    // Payment Status Selector
-    function setPaymentStatus(status) {
-      appState.paymentStatus = status;
-      const buttons = document.querySelectorAll('.status-btn');
-      buttons.forEach(btn => {
-        const btnStatus = btn.getAttribute('data-status');
-        if (btnStatus === status) {
-          btn.className = 'status-btn py-2 px-3 rounded-lg border-2 border-slate-900 bg-slate-900 text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow-xs transition';
-        } else {
-          btn.className = 'status-btn py-2 px-3 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center justify-center gap-1.5 transition';
-        }
-      });
-      renderInvoice();
-    }
-
-    // Line Item Management
-    function addLineItem(description = '', qty = 1, rate = 0) {
-      appState.lineItems.push({
-        id: cryptoId(),
-        description,
-        qty,
-        rate
+    function addLineItem(desc = "", qty = 1, rate = 0) {
+      lineItems.push({
+        id: Date.now() + Math.random(),
+        description: desc,
+        qty: qty,
+        rate: rate
       });
       renderLineItemInputs();
       renderInvoice();
     }
 
     function removeLineItem(id) {
-      if (appState.lineItems.length <= 1) {
-        showToast('At least one line item is required.', 'info');
+      if (lineItems.length <= 1) {
+        showToast("At least one line item is required.");
         return;
       }
-      appState.lineItems = appState.lineItems.filter(item => item.id !== id);
+      lineItems = lineItems.filter(item => item.id !== id);
       renderLineItemInputs();
       renderInvoice();
     }
 
     function updateLineItem(id, field, value) {
-      const item = appState.lineItems.find(i => i.id === id);
+      const item = lineItems.find(i => i.id === id);
       if (!item) return;
-      if (field === 'description') {
-        item.description = value;
-      } else if (field === 'qty') {
-        item.qty = parseFloat(value) || 0;
-      } else if (field === 'rate') {
-        item.rate = parseFloat(value) || 0;
-      }
-      // Update individual line subtotal display in form
-      const amountEl = document.getElementById(`rowAmount_${id}`);
-      if (amountEl) {
-        amountEl.textContent = formatMoney(item.qty * item.rate);
-      }
+      if (field === "description") item.description = value;
+      if (field === "qty") item.qty = parseFloat(value) || 0;
+      if (field === "rate") item.rate = parseFloat(value) || 0;
       renderInvoice();
     }
 
     function renderLineItemInputs() {
-      const container = document.getElementById('lineItemsContainer');
-      container.innerHTML = '';
-
-      appState.lineItems.forEach((item, index) => {
-        const rowAmount = (parseFloat(item.qty) || 0) * (parseFloat(item.rate) || 0);
-        const div = document.createElement('div');
-        div.className = 'p-3.5 rounded-lg bg-slate-50 border border-slate-200/90 space-y-2.5';
-        div.innerHTML = `
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Item #${index + 1}</span>
-            <button type="button" onclick="removeLineItem('${item.id}')" class="text-slate-400 hover:text-rose-600 p-1 rounded transition" title="Remove item">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-              </svg>
-            </button>
+      const container = document.getElementById("lineItemsContainer");
+      container.innerHTML = "";
+      lineItems.forEach(item => {
+        const row = document.createElement("div");
+        row.className = "line-item-row";
+        row.innerHTML = `
+          <div class="line-item-top">
+            <input type="text" placeholder="Performance or service description" value="${escapeHtml(item.description)}"
+              oninput="updateLineItem(${item.id}, 'description', this.value)" />
           </div>
-          <div>
-            <input type="text" value="${escapeHtml(item.description)}" placeholder="Performance or service description..." oninput="updateLineItem('${item.id}', 'description', this.value)" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none" />
-          </div>
-          <div class="grid grid-cols-3 gap-2.5 items-center">
+          <div class="line-item-bottom">
             <div>
-              <label class="block text-[11px] text-slate-500 mb-0.5">Qty / Hrs</label>
-              <input type="number" step="0.25" min="0" value="${item.qty}" oninput="updateLineItem('${item.id}', 'qty', this.value)" class="w-full font-mono rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm focus:border-indigo-500 outline-none" />
+              <label>Qty / Sets</label>
+              <input type="number" min="0" step="0.5" value="${item.qty}"
+                oninput="updateLineItem(${item.id}, 'qty', this.value)" />
             </div>
             <div>
-              <label class="block text-[11px] text-slate-500 mb-0.5">Rate ($)</label>
-              <input type="number" step="0.01" min="0" value="${item.rate}" oninput="updateLineItem('${item.id}', 'rate', this.value)" class="w-full font-mono rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm focus:border-indigo-500 outline-none" />
+              <label>Rate ($)</label>
+              <input type="number" min="0" step="0.01" value="${item.rate}"
+                oninput="updateLineItem(${item.id}, 'rate', this.value)" />
             </div>
-            <div class="text-right">
-              <span class="block text-[11px] text-slate-500 mb-0.5">Line Total</span>
-              <span id="rowAmount_${item.id}" class="font-mono text-sm font-bold text-slate-800">${formatMoney(rowAmount)}</span>
+            <div style="padding-top:18px;">
+              <button type="button" class="btn-danger-outline" onclick="removeLineItem(${item.id})">Remove</button>
             </div>
           </div>
         `;
-        container.appendChild(div);
+        container.appendChild(row);
       });
     }
 
-    // Core Live Preview Renderer
-    function renderInvoice() {
-      // 1. Issuer details
-      const issuerName = document.getElementById('issuerName').value.trim() || 'Gateway';
-      const issuerTagline = document.getElementById('issuerTagline').value.trim();
-      const issuerEmail = document.getElementById('issuerEmail').value.trim();
-      const issuerPhone = document.getElementById('issuerPhone').value.trim();
-      const issuerAddress = document.getElementById('issuerAddress').value.trim();
+    function formatCurrency(num) {
+      return "$" + (Number(num) || 0).toLocaleString("en-US", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+    }
 
-      document.getElementById('prevIssuerName').textContent = issuerName;
-      const taglineEl = document.getElementById('prevIssuerTagline');
-      taglineEl.textContent = issuerTagline;
-      taglineEl.style.display = issuerTagline ? 'block' : 'none';
+    function formatDateReadable(dateStr) {
+      if (!dateStr) return "—";
+      const parts = dateStr.split("-");
+      if (parts.length !== 3) return dateStr;
+      const d = new Date(parts[0], parts[1] - 1, parts[2]);
+      return d.toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
+    }
 
-      const emailPhoneParts = [issuerEmail, issuerPhone].filter(Boolean);
-      const emailPhoneEl = document.getElementById('prevIssuerEmailPhone');
-      emailPhoneEl.textContent = emailPhoneParts.join('  •  ');
-      emailPhoneEl.style.display = emailPhoneParts.length ? 'block' : 'none';
-
-      const issuerAddrEl = document.getElementById('prevIssuerAddress');
-      issuerAddrEl.textContent = issuerAddress;
-      issuerAddrEl.style.display = issuerAddress ? 'block' : 'none';
-
-      document.getElementById('prevIssuerContactBlock').style.display =
-        (emailPhoneParts.length || issuerAddress) ? 'block' : 'none';
-
-      // 2. Invoice Metadata & Status Stamp
-      const invNum = document.getElementById('invoiceNumber').value.trim() || 'GW-2026-001';
-      const perfDate = document.getElementById('performanceDate').value;
-      const invDate = document.getElementById('invoiceDate').value;
-      const payMethod = document.getElementById('paymentMethod').value;
-      const payRef = document.getElementById('paymentRef').value.trim();
-
-      document.getElementById('prevInvoiceNumber').textContent = invNum;
-      document.getElementById('prevPerformanceDate').textContent = formatReadableDate(perfDate);
-      document.getElementById('prevInvoiceDate').textContent = formatReadableDate(invDate);
-      document.getElementById('prevPaymentMethod').textContent = payMethod;
-
-      const refRow = document.getElementById('prevPaymentRefRow');
-      if (payRef) {
-        refRow.classList.remove('hidden');
-        document.getElementById('prevPaymentRef').textContent = payRef;
-      } else {
-        refRow.classList.add('hidden');
-      }
-
-      // Status Badge Styling on Document
-      const statusBadge = document.getElementById('prevStatusBadge');
-      const status = appState.paymentStatus;
-      statusBadge.textContent = status.toUpperCase();
-      if (status === 'Paid') {
-        statusBadge.className = 'mt-3 inline-flex items-center px-3 py-1 rounded border text-xs font-bold uppercase tracking-wider bg-emerald-50 text-emerald-800 border-emerald-300';
-      } else if (status === 'Pending / Unpaid') {
-        statusBadge.className = 'mt-3 inline-flex items-center px-3 py-1 rounded border text-xs font-bold uppercase tracking-wider bg-amber-50 text-amber-800 border-amber-300';
-      } else {
-        statusBadge.className = 'mt-3 inline-flex items-center px-3 py-1 rounded border text-xs font-bold uppercase tracking-wider bg-indigo-50 text-indigo-800 border-indigo-300';
-      }
-
-      // 3. Venue / Client Details (cleanly hide empty lines)
-      const clientName = document.getElementById('clientName').value.trim();
-      const clientContact = document.getElementById('clientContact').value.trim();
-      const clientAddress = document.getElementById('clientAddress').value.trim();
-      const clientEmailPhone = document.getElementById('clientEmailPhone').value.trim();
-
-      document.getElementById('prevClientName').textContent = clientName || 'Venue / Event Organizer';
-      document.getElementById('prevClientName').className = clientName
-        ? 'text-base font-bold text-slate-900'
-        : 'text-base font-semibold text-slate-400 italic';
-
-      const cContactEl = document.getElementById('prevClientContact');
-      cContactEl.textContent = clientContact ? `Attn: ${clientContact}` : '';
-      cContactEl.style.display = clientContact ? 'block' : 'none';
-
-      const cAddrEl = document.getElementById('prevClientAddress');
-      cAddrEl.textContent = clientAddress;
-      cAddrEl.style.display = clientAddress ? 'block' : 'none';
-
-      const cEmailEl = document.getElementById('prevClientEmailPhone');
-      cEmailEl.textContent = clientEmailPhone;
-      cEmailEl.style.display = clientEmailPhone ? 'block' : 'none';
-
-      // 4. Line Items Table
-      const tbody = document.getElementById('prevLineItemsBody');
-      tbody.innerHTML = '';
+    function computeTotals() {
       let subtotal = 0;
+      lineItems.forEach(item => {
+        subtotal += (item.qty || 0) * (item.rate || 0);
+      });
+      const discount = parseFloat(document.getElementById("discount").value) || 0;
+      const deposit = parseFloat(document.getElementById("deposit").value) || 0;
+      const total = Math.max(0, subtotal - discount);
+      const status = document.getElementById("status").value;
+      const balance = (status === "PAID" || status === "COMP") ? 0 : Math.max(0, total - deposit);
+      return { subtotal, discount, total, deposit, balance };
+    }
 
-      appState.lineItems.forEach(item => {
-        const qty = parseFloat(item.qty) || 0;
-        const rate = parseFloat(item.rate) || 0;
-        const amount = qty * rate;
-        subtotal += amount;
+    function renderInvoice() {
+      saveIssuerProfile();
 
-        const tr = document.createElement('tr');
+      const issuerName = document.getElementById("issuerName").value.trim() || "Gateway";
+      const issuerTagline = document.getElementById("issuerTagline").value.trim();
+      const issuerContact = document.getElementById("issuerContact").value.trim();
+      const invNum = document.getElementById("invoiceNumber").value.trim() || "GW-2026-001";
+      const status = document.getElementById("status").value;
+      const perfDate = document.getElementById("performanceDate").value;
+      const invDate = document.getElementById("invoiceDate").value;
+      const venueName = document.getElementById("venueName").value.trim() || "Venue / Engagement Name";
+      const clientDetails = document.getElementById("clientDetails").value.trim();
+      const payMethod = document.getElementById("paymentMethod").value;
+      const payRef = document.getElementById("paymentRef").value.trim();
+      const notes = document.getElementById("notes").value.trim();
+
+      document.getElementById("prevIssuerName").textContent = issuerName;
+      document.getElementById("prevIssuerTagline").textContent = issuerTagline;
+      document.getElementById("prevIssuerContact").textContent = issuerContact;
+      document.getElementById("prevInvoiceNumber").textContent = "#" + invNum;
+      document.getElementById("prevFooterId").textContent = invNum;
+
+      const stamp = document.getElementById("prevStatusStamp");
+      stamp.className = "status-stamp";
+      if (status === "PAID") {
+        stamp.textContent = "PAID IN FULL";
+        stamp.classList.add("stamp-paid");
+      } else if (status === "COMP") {
+        stamp.textContent = "COMP / PROMO";
+        stamp.classList.add("stamp-comp");
+      } else {
+        stamp.textContent = "PENDING / UNPAID";
+        stamp.classList.add("stamp-pending");
+      }
+
+      document.getElementById("prevVenueName").textContent = venueName;
+      document.getElementById("prevClientDetails").textContent = clientDetails;
+      document.getElementById("prevPerfDate").textContent = formatDateReadable(perfDate);
+      document.getElementById("prevInvDate").textContent = formatDateReadable(invDate);
+      document.getElementById("prevPayMethod").textContent = payMethod;
+
+      const refRow = document.getElementById("prevPayRefRow");
+      if (payRef) {
+        refRow.style.display = "table-row";
+        document.getElementById("prevPayRef").textContent = payRef;
+      } else {
+        refRow.style.display = "none";
+      }
+
+      const tbody = document.getElementById("prevItemsBody");
+      tbody.innerHTML = "";
+      lineItems.forEach(item => {
+        const amount = (item.qty || 0) * (item.rate || 0);
+        const tr = document.createElement("tr");
         tr.innerHTML = `
-          <td class="py-3 pr-4 font-medium text-slate-800">${escapeHtml(item.description) || '<span class="text-slate-400 italic">Performance Service</span>'}</td>
-          <td class="py-3 px-3 text-right font-mono text-slate-600">${qty}</td>
-          <td class="py-3 px-3 text-right font-mono text-slate-600">${formatMoney(rate)}</td>
-          <td class="py-3 pl-3 text-right font-mono font-semibold text-slate-900">${formatMoney(amount)}</td>
+          <td>${escapeHtml(item.description || "Performance Service")}</td>
+          <td class="num">${item.qty}</td>
+          <td class="num">${formatCurrency(item.rate)}</td>
+          <td class="num"><strong>${formatCurrency(amount)}</strong></td>
         `;
         tbody.appendChild(tr);
       });
 
-      // 5. Financial Totals
-      const discount = Math.max(0, parseFloat(document.getElementById('discountAmount').value) || 0);
-      const deposit = Math.max(0, parseFloat(document.getElementById('depositAmount').value) || 0);
-      const netAfterDiscount = Math.max(0, subtotal - discount);
-      const balanceDue = Math.max(0, netAfterDiscount - deposit);
+      const { subtotal, discount, total, deposit, balance } = computeTotals();
+      document.getElementById("prevSubtotal").textContent = formatCurrency(subtotal);
 
-      document.getElementById('prevSubtotal').textContent = formatMoney(subtotal);
-
-      const discountRow = document.getElementById('prevDiscountRow');
+      const discRow = document.getElementById("prevDiscountRow");
       if (discount > 0) {
-        discountRow.classList.remove('hidden');
-        document.getElementById('prevDiscount').textContent = `-${formatMoney(discount)}`;
+        discRow.style.display = "flex";
+        document.getElementById("prevDiscount").textContent = "-" + formatCurrency(discount);
       } else {
-        discountRow.classList.add('hidden');
+        discRow.style.display = "none";
       }
 
-      const depositRow = document.getElementById('prevDepositRow');
+      document.getElementById("prevTotal").textContent = formatCurrency(total);
+
+      const depRow = document.getElementById("prevDepositRow");
       if (deposit > 0) {
-        depositRow.classList.remove('hidden');
-        document.getElementById('prevDeposit').textContent = `-${formatMoney(deposit)}`;
+        depRow.style.display = "flex";
+        document.getElementById("prevDeposit").textContent = "-" + formatCurrency(deposit);
       } else {
-        depositRow.classList.add('hidden');
+        depRow.style.display = "none";
       }
 
-      const finalLabelEl = document.getElementById('prevFinalTotalLabel');
-      const finalAmountEl = document.getElementById('prevFinalTotalAmount');
-      const balanceNoteRow = document.getElementById('prevBalanceDueNote');
-      const balanceValEl = document.getElementById('prevBalanceDueValue');
+      document.getElementById("prevBalanceLabel").textContent = status === "PAID" ? "Balance Due (Settled)" : "Balance Due";
+      document.getElementById("prevBalance").textContent = formatCurrency(balance);
 
-      if (status === 'Paid') {
-        finalLabelEl.textContent = 'Total Paid';
-        finalAmountEl.textContent = formatMoney(netAfterDiscount);
-        balanceNoteRow.classList.add('hidden');
-      } else if (status === 'Comp / Promotional') {
-        finalLabelEl.textContent = 'Promotional Value';
-        finalAmountEl.textContent = formatMoney(netAfterDiscount);
-        balanceNoteRow.classList.remove('hidden');
-        balanceValEl.textContent = '$0.00 (Comp)';
-      } else {
-        finalLabelEl.textContent = 'Balance Due';
-        finalAmountEl.textContent = formatMoney(balanceDue);
-        if (deposit > 0) {
-          balanceNoteRow.classList.remove('hidden');
-          balanceValEl.textContent = `${formatMoney(netAfterDiscount)} Total Contract`;
-        } else {
-          balanceNoteRow.classList.add('hidden');
-        }
-      }
-
-      // 6. Notes / Audit Memo
-      const notes = document.getElementById('auditNotes').value.trim();
-      const notesSection = document.getElementById('prevNotesSection');
+      const notesBox = document.getElementById("prevNotesBox");
       if (notes) {
-        notesSection.classList.remove('hidden');
-        document.getElementById('prevNotesText').textContent = notes;
+        notesBox.style.display = "block";
+        document.getElementById("prevNotes").textContent = notes;
       } else {
-        notesSection.classList.add('hidden');
-      }
-
-      // 7. Footer & Dynamic Filename Preview
-      document.getElementById('prevFooterLeft').textContent = `${issuerName} • Internal Accounting & Performance Record`;
-      const filename = buildPdfFilename();
-      document.getElementById('pdfFilenamePreview').textContent = filename;
-    }
-
-    // Build standardized PDF filename: Gateway_Invoice_[Number]_[Venue].pdf
-    function buildPdfFilename() {
-      const issuer = (document.getElementById('issuerName').value.trim() || 'Gateway').replace(/[^a-zA-Z0-9_-]/g, '_');
-      const invNum = (document.getElementById('invoiceNumber').value.trim() || 'INV').replace(/[^a-zA-Z0-9_-]/g, '_');
-      const venueRaw = document.getElementById('clientName').value.trim();
-      const venueSlug = venueRaw
-        ? '_' + venueRaw.replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_|_$/g, '').substring(0, 32)
-        : '';
-      return `${issuer}_Invoice_${invNum}${venueSlug}.pdf`;
-    }
-
-    // Direct 1-Click PDF Download via html2pdf.js
-    function downloadPDF() {
-      const element = document.getElementById('invoiceDocument');
-      const filename = buildPdfFilename();
-      const btn = document.getElementById('downloadPdfBtn');
-      const originalHtml = btn.innerHTML;
-
-      btn.disabled = true;
-      btn.innerHTML = `<span>Generating PDF...</span>`;
-
-      // Temporarily ensure clean borderless appearance for PDF capture
-      const prevShadow = element.style.boxShadow;
-      const prevBorder = element.style.border;
-      element.style.boxShadow = 'none';
-      element.style.border = 'none';
-
-      const opt = {
-        margin: [0.35, 0.35, 0.35, 0.35],
-        filename: filename,
-        image: { type: 'jpeg', quality: 0.98 },
-        html2canvas: { scale: 2, useCORS: true, letterRendering: true },
-        jsPDF: { unit: 'in', format: 'letter', orientation: 'portrait' }
-      };
-
-      html2pdf()
-        .set(opt)
-        .from(element)
-        .save()
-        .then(() => {
-          element.style.boxShadow = prevShadow;
-          element.style.border = prevBorder;
-          btn.disabled = false;
-          btn.innerHTML = originalHtml;
-          showToast(`Downloaded ${filename}`);
-        })
-        .catch(err => {
-          console.error('PDF export error:', err);
-          element.style.boxShadow = prevShadow;
-          element.style.border = prevBorder;
-          btn.disabled = false;
-          btn.innerHTML = originalHtml;
-          showToast('PDF export hit an issue — try the Print button instead.', 'error');
-        });
-    }
-
-    // Native Print Trigger
-    function printInvoice() {
-      const originalTitle = document.title;
-      document.title = buildPdfFilename().replace(/\.pdf$/i, '');
-      window.print();
-      setTimeout(() => {
-        document.title = originalTitle;
-      }, 500);
-    }
-
-    // =========================================================================
-    // LOCAL AUDIT RECORD STORAGE (Save, Load, Duplicate, Delete, Backup JSON)
-    // =========================================================================
-
-    function getSavedRecords() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEYS.RECORDS);
-        return raw ? JSON.parse(raw) : [];
-      } catch (e) {
-        return [];
+        notesBox.style.display = "none";
       }
     }
 
-    function setSavedRecords(records) {
-      localStorage.setItem(STORAGE_KEYS.RECORDS, JSON.stringify(records));
-      updateSavedBadge();
-    }
-
-    function updateSavedBadge() {
-      const records = getSavedRecords();
-      document.getElementById('savedCountBadge').textContent = records.length;
-    }
-
-    function captureCurrentFormData() {
-      const subtotal = appState.lineItems.reduce((sum, item) => sum + ((parseFloat(item.qty) || 0) * (parseFloat(item.rate) || 0)), 0);
-      const discount = Math.max(0, parseFloat(document.getElementById('discountAmount').value) || 0);
-      const netTotal = Math.max(0, subtotal - discount);
-
+    function buildCurrentPayload() {
+      const { total } = computeTotals();
       return {
-        savedAt: new Date().toISOString(),
-        invoiceNumber: document.getElementById('invoiceNumber').value.trim() || 'GW-2026-001',
-        performanceDate: document.getElementById('performanceDate').value,
-        invoiceDate: document.getElementById('invoiceDate').value,
-        paymentStatus: appState.paymentStatus,
-        paymentMethod: document.getElementById('paymentMethod').value,
-        paymentRef: document.getElementById('paymentRef').value.trim(),
-        clientName: document.getElementById('clientName').value.trim(),
-        clientContact: document.getElementById('clientContact').value.trim(),
-        clientAddress: document.getElementById('clientAddress').value.trim(),
-        clientEmailPhone: document.getElementById('clientEmailPhone').value.trim(),
-        lineItems: JSON.parse(JSON.stringify(appState.lineItems)),
-        discountAmount: discount,
-        depositAmount: Math.max(0, parseFloat(document.getElementById('depositAmount').value) || 0),
-        auditNotes: document.getElementById('auditNotes').value.trim(),
-        netTotal: netTotal
+        id: currentRecordId || ("inv_" + Date.now()),
+        invoiceNumber: document.getElementById("invoiceNumber").value.trim(),
+        status: document.getElementById("status").value,
+        performanceDate: document.getElementById("performanceDate").value,
+        invoiceDate: document.getElementById("invoiceDate").value,
+        venueName: document.getElementById("venueName").value.trim(),
+        clientDetails: document.getElementById("clientDetails").value.trim(),
+        discount: parseFloat(document.getElementById("discount").value) || 0,
+        deposit: parseFloat(document.getElementById("deposit").value) || 0,
+        paymentMethod: document.getElementById("paymentMethod").value,
+        paymentRef: document.getElementById("paymentRef").value.trim(),
+        notes: document.getElementById("notes").value.trim(),
+        totalAmount: total,
+        lineItems: lineItems
       };
     }
 
-    function saveCurrentInvoice() {
-      const record = captureCurrentFormData();
-      const records = getSavedRecords();
-
-      // Update existing record if invoiceNumber matches, otherwise prepend new
-      const existingIndex = records.findIndex(r => r.invoiceNumber === record.invoiceNumber);
-      if (existingIndex >= 0) {
-        records[existingIndex] = record;
-        showToast(`Updated audit record ${record.invoiceNumber}`);
-      } else {
-        records.unshift(record);
-        // Track sequence number
-        const match = record.invoiceNumber.match(/(\d+)$/);
-        if (match) {
-          const seqNum = parseInt(match[1], 10);
-          const prevSeq = parseInt(localStorage.getItem(STORAGE_KEYS.LAST_SEQ) || '0', 10);
-          if (seqNum > prevSeq) {
-            localStorage.setItem(STORAGE_KEYS.LAST_SEQ, String(seqNum));
+    async function syncFromCloud(manual = false) {
+      setSyncState("syncing", "Syncing...");
+      try {
+        const res = await fetch(GOOGLE_SCRIPT_URL + "?t=" + Date.now(), {
+          method: "GET",
+          redirect: "follow"
+        });
+        const data = await res.json();
+        if (data && data.status === "ok" && Array.isArray(data.records)) {
+          saveLocalCache(data.records);
+          if (!currentRecordId && !document.getElementById("venueName").value.trim()) {
+            autoAssignNextInvoiceNumber();
+            renderInvoice();
           }
-        }
-        showToast(`Saved ${record.invoiceNumber} to audit records`);
-      }
-
-      setSavedRecords(records);
-      renderSavedList();
-    }
-
-    function loadRecordIntoEditor(invoiceNumber, asDuplicate = false) {
-      const records = getSavedRecords();
-      const record = records.find(r => r.invoiceNumber === invoiceNumber);
-      if (!record) return;
-
-      document.getElementById('invoiceNumber').value = asDuplicate ? getNextInvoiceNumber() : record.invoiceNumber;
-      document.getElementById('performanceDate').value = asDuplicate ? getTodayISO() : (record.performanceDate || getTodayISO());
-      document.getElementById('invoiceDate').value = asDuplicate ? getTodayISO() : (record.invoiceDate || getTodayISO());
-      document.getElementById('paymentMethod').value = record.paymentMethod || 'Check';
-      document.getElementById('paymentRef').value = asDuplicate ? '' : (record.paymentRef || '');
-      document.getElementById('clientName').value = record.clientName || '';
-      document.getElementById('clientContact').value = record.clientContact || '';
-      document.getElementById('clientAddress').value = record.clientAddress || '';
-      document.getElementById('clientEmailPhone').value = record.clientEmailPhone || '';
-      document.getElementById('discountAmount').value = record.discountAmount || 0;
-      document.getElementById('depositAmount').value = asDuplicate ? 0 : (record.depositAmount || 0);
-      document.getElementById('auditNotes').value = record.auditNotes || '';
-
-      appState.lineItems = (record.lineItems && record.lineItems.length)
-        ? JSON.parse(JSON.stringify(record.lineItems)).map(item => ({ ...item, id: cryptoId() }))
-        : [{ id: cryptoId(), description: 'Live Musical Performance — Full Band (2 Sets)', qty: 1, rate: 1200 }];
-
-      setPaymentStatus(record.paymentStatus || 'Paid');
-      renderLineItemInputs();
-      renderInvoice();
-      toggleHistoryDrawer(false);
-
-      showToast(asDuplicate
-        ? `Duplicated venue template as ${document.getElementById('invoiceNumber').value}`
-        : `Loaded ${record.invoiceNumber}`
-      );
-    }
-
-    function deleteSavedRecord(invoiceNumber) {
-      const records = getSavedRecords().filter(r => r.invoiceNumber !== invoiceNumber);
-      setSavedRecords(records);
-      renderSavedList();
-      showToast(`Removed ${invoiceNumber} from saved records`, 'info');
-    }
-
-    function startNewInvoice() {
-      const nextNum = getNextInvoiceNumber();
-      const today = getTodayISO();
-
-      document.getElementById('invoiceNumber').value = nextNum;
-      document.getElementById('performanceDate').value = today;
-      document.getElementById('invoiceDate').value = today;
-      document.getElementById('paymentMethod').value = 'Check';
-      document.getElementById('paymentRef').value = '';
-      document.getElementById('clientName').value = '';
-      document.getElementById('clientContact').value = '';
-      document.getElementById('clientAddress').value = '';
-      document.getElementById('clientEmailPhone').value = '';
-      document.getElementById('discountAmount').value = 0;
-      document.getElementById('depositAmount').value = 0;
-      document.getElementById('auditNotes').value = '';
-
-      appState.lineItems = [
-        { id: cryptoId(), description: 'Live Musical Performance — Full Band (2 Sets)', qty: 1, rate: 1200 }
-      ];
-
-      setPaymentStatus('Paid');
-      renderLineItemInputs();
-      renderInvoice();
-      showToast(`Started new invoice ${nextNum}`, 'info');
-    }
-
-    function toggleHistoryDrawer(forceState) {
-      const drawer = document.getElementById('historyDrawer');
-      const overlay = document.getElementById('historyOverlay');
-      const isClosed = drawer.classList.contains('translate-x-full');
-      const shouldOpen = forceState !== undefined ? forceState : isClosed;
-
-      if (shouldOpen) {
-        renderSavedList();
-        overlay.classList.remove('hidden');
-        drawer.classList.remove('translate-x-full');
-      } else {
-        overlay.classList.add('hidden');
-        drawer.classList.add('translate-x-full');
-      }
-    }
-
-    function renderSavedList() {
-      const container = document.getElementById('savedInvoicesList');
-      const query = (document.getElementById('historySearch').value || '').toLowerCase().trim();
-      const records = getSavedRecords();
-
-      let totalVolume = 0;
-      records.forEach(r => { totalVolume += (parseFloat(r.netTotal) || 0); });
-      document.getElementById('drawerTotalVolume').textContent = formatMoney(totalVolume);
-
-      const filtered = records.filter(r => {
-        if (!query) return true;
-        return (
-          (r.invoiceNumber || '').toLowerCase().includes(query) ||
-          (r.clientName || '').toLowerCase().includes(query) ||
-          (r.performanceDate || '').includes(query) ||
-          (r.paymentStatus || '').toLowerCase().includes(query)
-        );
-      });
-
-      if (filtered.length === 0) {
-        container.innerHTML = `
-          <div class="text-center py-12 px-4 border-2 border-dashed border-slate-200 rounded-xl">
-            <p class="text-sm font-medium text-slate-600">No saved invoices found</p>
-            <p class="text-xs text-slate-400 mt-1">Click "Save Record" in the top toolbar to archive any concert invoice here.</p>
-          </div>
-        `;
-        return;
-      }
-
-      container.innerHTML = '';
-      filtered.forEach(rec => {
-        const badgeColor = rec.paymentStatus === 'Paid'
-          ? 'bg-emerald-100 text-emerald-800'
-          : rec.paymentStatus === 'Pending / Unpaid'
-            ? 'bg-amber-100 text-amber-800'
-            : 'bg-indigo-100 text-indigo-800';
-
-        const card = document.createElement('div');
-        card.className = 'p-3.5 rounded-xl border border-slate-200 bg-white hover:border-slate-300 shadow-2xs space-y-2.5 transition';
-        card.innerHTML = `
-          <div class="flex items-start justify-between gap-2">
-            <div>
-              <div class="flex items-center gap-2">
-                <span class="font-mono text-xs font-bold text-slate-900">${escapeHtml(rec.invoiceNumber)}</span>
-                <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase ${badgeColor}">${escapeHtml(rec.paymentStatus)}</span>
-              </div>
-              <p class="text-sm font-semibold text-slate-800 mt-0.5">${escapeHtml(rec.clientName || 'Unnamed Venue')}</p>
-              <p class="text-xs text-slate-400">Gig Date: ${formatReadableDate(rec.performanceDate)} • ${escapeHtml(rec.paymentMethod || '')}</p>
-            </div>
-            <span class="font-mono text-sm font-bold text-slate-900">${formatMoney(rec.netTotal)}</span>
-          </div>
-          <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
-            <div class="flex items-center gap-1.5">
-              <button type="button" onclick="loadRecordIntoEditor('${escapeHtml(rec.invoiceNumber)}', false)" class="px-2.5 py-1 rounded-md bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium transition">
-                Open
-              </button>
-              <button type="button" onclick="loadRecordIntoEditor('${escapeHtml(rec.invoiceNumber)}', true)" class="px-2.5 py-1 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium transition" title="Create a new invoice using this venue's details">
-                Duplicate
-              </button>
-            </div>
-            <button type="button" onclick="deleteSavedRecord('${escapeHtml(rec.invoiceNumber)}')" class="text-xs text-slate-400 hover:text-rose-600 px-1.5 py-1 transition">
-              Delete
-            </button>
-          </div>
-        `;
-        container.appendChild(card);
-      });
-    }
-
-    // Export all saved audit records as a JSON file
-    function exportBackupJSON() {
-      const records = getSavedRecords();
-      if (records.length === 0) {
-        showToast('No saved records to export yet.', 'info');
-        return;
-      }
-      const payload = {
-        exportedAt: new Date().toISOString(),
-        app: 'Gateway Audit Invoice Generator',
-        records: records
-      };
-      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `Gateway_Audit_Invoices_Backup_${getTodayISO()}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
-      showToast(`Exported ${records.length} records to JSON`);
-    }
-
-    // Import JSON backup file
-    function importBackupJSON(event) {
-      const file = event.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = function(e) {
-        try {
-          const parsed = JSON.parse(e.target.result);
-          const incoming = Array.isArray(parsed) ? parsed : (parsed.records || []);
-          if (!Array.isArray(incoming) || incoming.length === 0) {
-            showToast('No valid invoice records found in file.', 'error');
-            return;
+          setSyncState("synced", "Synced with Google Sheets");
+          if (manual) showToast("Synced " + data.records.length + " records from Google Sheets.");
+          if (document.getElementById("recordsModal").classList.contains("open")) {
+            renderRecordsList();
           }
-          const existing = getSavedRecords();
-          const map = new Map();
-          existing.forEach(r => map.set(r.invoiceNumber, r));
-          incoming.forEach(r => {
-            if (r && r.invoiceNumber) map.set(r.invoiceNumber, r);
-          });
-          const merged = Array.from(map.values());
-          setSavedRecords(merged);
-          renderSavedList();
-          showToast(`Imported ${incoming.length} audit records`);
-        } catch (err) {
-          showToast('Invalid JSON backup file.', 'error');
+        } else {
+          throw new Error("Unexpected response");
         }
-        event.target.value = '';
-      };
-      reader.readAsText(file);
+      } catch (err) {
+        console.error(err);
+        setSyncState("error", "Offline (Local Cache)");
+        if (manual) showToast("Could not reach Google Sheets — showing local cache.");
+      }
     }
 
-    // Initialize Application on Load
-    window.addEventListener('DOMContentLoaded', () => {
-      loadIssuerSettings();
-      const today = getTodayISO();
-      document.getElementById('invoiceNumber').value = getNextInvoiceNumber();
-      document.getElementById('performanceDate').value = today;
-      document.getElementById('invoiceDate').value = today;
+    async function saveRecord() {
+      const record = buildCurrentPayload();
+      currentRecordId = record.id;
 
-      setPaymentStatus('Paid');
-      renderLineItemInputs();
-      renderInvoice();
-      updateSavedBadge();
-    });
-  </script>
-</body>
-</html>
+      // Update local cache immediately
+      const idx = cachedRecords.findIndex(r => r.id === record.id);
+      if (idx >= 0) {
+        cachedRecords[idx] = record;
+      } else {
+        cachedRecords.unshift(record);
+      }
+      saveLocalCache(cachedRecords);
+
+      setSyncState("syncing", "Saving to Sheets...");
+      showToast("Saving record to Google Sheets...");
+
+      try {
+        const res = await fetch(GOOGLE_SCRIPT_URL, {
+          method: "POST",
+          redirect: "follow",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "save", record: record })
+        });
+        const data = await res.json();
+        if (data && data.status === "saved") {
+          setSyncState("synced", "Synced with Google Sheets");
+          showToast("Saved & synced to Google Sheets!");
+        } else {
+          throw new Error("Save error");
+        }
+      } catch (err) {
+        console.error(err);
+        setSyncState("error", "Saved Locally (Sync Pending)");
+        showToast("Saved locally, but Google Sheets sync failed.");
+      }
+    }
+
+    async function deleteRecord(id) {
+      if (!confirm("Delete this saved invoice record from Google Sheets?")) return;
+
+      const filtered = cachedRecords.filter(r => r.id !== id);
+      saveLocalCache(filtered);
+      renderRecordsList();
+      if (currentRecordId === id) currentRecordId = null;
+
+      setSyncState("syncing", "Deleting...");
+      try {
+        await fetch(GOOGLE_SCRIPT_URL, {
+          method: "POST",
+          redirect: "follow",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "delete", id: id })
+        });
+        setSyncState("synced", "Synced with Google Sheets");
+        showToast("Record deleted from Google Sheets.");
+      } catch (err) {
+        console.error(err);
+        setSyncState("error", "Sync Error");
+        showToast("Deleted locally; cloud delete failed.");
+      }
+    }
+
+    function loadRecordIntoForm(id, asDuplicate = false) {
+      const rec = cachedRecords.find(r => r.id === id);
+      if (!rec) return;
+
+      if (asDuplicate) {
+        currentRecordId = null;
+        autoAssignNextInvoiceNumber();
+        const today = new Date().toISOString().split("T")[0];
+        document.getElementById("performanceDate").value = today;
+        document.getElementById("invoiceDate").value = today;
+      } else {
+        currentRecordId = rec.id;
+        document.getElementById("invoiceNumber").value = rec.invoiceNumber || "";
+        document.getElementById("performanceDate").value = rec.performanceDate || "";
+        document.getElementById
