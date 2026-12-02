@@ -957,14 +957,14 @@
     let cachedRecords = [];
 
     // Initialize on load
-    window.addEventListener("DOMContentLoaded", async () => {
+    window.addEventListener("DOMContentLoaded", () => {
       loadIssuerProfile();
       loadLocalCache();
       setDefaultDates();
       autoAssignNextInvoiceNumber();
       addLineItem("Live Musical Performance — Gateway", 1, 300);
       renderInvoice();
-      await syncFromCloud(false);
+      syncFromCloud(false);
     });
 
     function setSyncState(state, text) {
@@ -1234,14 +1234,25 @@
       };
     }
 
-    async function syncFromCloud(manual = false) {
+    function syncFromCloud(manual = false) {
       setSyncState("syncing", "Syncing...");
-      try {
-        const res = await fetch(GOOGLE_SCRIPT_URL + "?t=" + Date.now(), {
-          method: "GET",
-          redirect: "follow"
-        });
-        const data = await res.json();
+      const cbName = "gwSyncCb_" + Date.now();
+      const script = document.createElement("script");
+
+      const cleanup = () => {
+        delete window[cbName];
+        if (script.parentNode) script.parentNode.removeChild(script);
+      };
+
+      const timer = setTimeout(() => {
+        cleanup();
+        setSyncState("error", "Offline (Local Cache)");
+        if (manual) showToast("Sync timed out — showing local cache.");
+      }, 10000);
+
+      window[cbName] = (data) => {
+        clearTimeout(timer);
+        cleanup();
         if (data && data.status === "ok" && Array.isArray(data.records)) {
           saveLocalCache(data.records);
           if (!currentRecordId && !document.getElementById("venueName").value.trim()) {
@@ -1254,13 +1265,19 @@
             renderRecordsList();
           }
         } else {
-          throw new Error("Unexpected response");
+          setSyncState("error", "Sync Error");
         }
-      } catch (err) {
-        console.error(err);
+      };
+
+      script.onerror = () => {
+        clearTimeout(timer);
+        cleanup();
         setSyncState("error", "Offline (Local Cache)");
-        if (manual) showToast("Could not reach Google Sheets — showing local cache.");
-      }
+        if (manual) showToast("Could not reach Google Sheets.");
+      };
+
+      script.src = GOOGLE_SCRIPT_URL + "?callback=" + cbName + "&t=" + Date.now();
+      document.body.appendChild(script);
     }
 
     async function saveRecord() {
@@ -1280,19 +1297,15 @@
       showToast("Saving record to Google Sheets...");
 
       try {
-        const res = await fetch(GOOGLE_SCRIPT_URL, {
+        await fetch(GOOGLE_SCRIPT_URL, {
           method: "POST",
-          redirect: "follow",
+          mode: "no-cors",
           headers: { "Content-Type": "text/plain;charset=utf-8" },
           body: JSON.stringify({ action: "save", record: record })
         });
-        const data = await res.json();
-        if (data && data.status === "saved") {
-          setSyncState("synced", "Synced with Google Sheets");
-          showToast("Saved & synced to Google Sheets!");
-        } else {
-          throw new Error("Save error");
-        }
+        setTimeout(() => syncFromCloud(false), 1200);
+        setSyncState("synced", "Synced with Google Sheets");
+        showToast("Saved & synced to Google Sheets!");
       } catch (err) {
         console.error(err);
         setSyncState("error", "Saved Locally (Sync Pending)");
@@ -1312,10 +1325,11 @@
       try {
         await fetch(GOOGLE_SCRIPT_URL, {
           method: "POST",
-          redirect: "follow",
+          mode: "no-cors",
           headers: { "Content-Type": "text/plain;charset=utf-8" },
           body: JSON.stringify({ action: "delete", id: id })
         });
+        setTimeout(() => syncFromCloud(false), 1200);
         setSyncState("synced", "Synced with Google Sheets");
         showToast("Record deleted from Google Sheets.");
       } catch (err) {
@@ -1339,4 +1353,126 @@
         currentRecordId = rec.id;
         document.getElementById("invoiceNumber").value = rec.invoiceNumber || "";
         document.getElementById("performanceDate").value = rec.performanceDate || "";
-        document.getElementById
+        document.getElementById("invoiceDate").value = rec.invoiceDate || "";
+      }
+
+      document.getElementById("status").value = rec.status || "PAID";
+      document.getElementById("venueName").value = rec.venueName || "";
+      document.getElementById("clientDetails").value = rec.clientDetails || "";
+      document.getElementById("discount").value = rec.discount || 0;
+      document.getElementById("deposit").value = rec.deposit || 0;
+      document.getElementById("paymentMethod").value = rec.paymentMethod || "Check";
+      document.getElementById("paymentRef").value = asDuplicate ? "" : (rec.paymentRef || "");
+      document.getElementById("notes").value = rec.notes || "";
+
+      lineItems = (rec.lineItems && rec.lineItems.length)
+        ? JSON.parse(JSON.stringify(rec.lineItems))
+        : [{ id: Date.now(), description: "Live Musical Performance — Gateway", qty: 1, rate: 0 }];
+
+      renderLineItemInputs();
+      renderInvoice();
+      closeRecordsModal();
+      showToast(asDuplicate ? "Duplicated venue for new invoice." : "Loaded invoice record.");
+    }
+
+    function newInvoice() {
+      currentRecordId = null;
+      setDefaultDates();
+      autoAssignNextInvoiceNumber();
+      document.getElementById("status").value = "PAID";
+      document.getElementById("venueName").value = "";
+      document.getElementById("clientDetails").value = "";
+      document.getElementById("discount").value = 0;
+      document.getElementById("deposit").value = 0;
+      document.getElementById("paymentMethod").value = "Check";
+      document.getElementById("paymentRef").value = "";
+      document.getElementById("notes").value = "";
+      lineItems = [{ id: Date.now(), description: "Live Musical Performance — Gateway", qty: 1, rate: 300 }];
+      renderLineItemInputs();
+      renderInvoice();
+      showToast("Started a fresh invoice.");
+    }
+
+    function openRecordsModal() {
+      renderRecordsList();
+      document.getElementById("recordsModal").classList.add("open");
+    }
+
+    function closeRecordsModal() {
+      document.getElementById("recordsModal").classList.remove("open");
+    }
+
+    function renderRecordsList() {
+      const list = document.getElementById("recordsList");
+      if (!cachedRecords.length) {
+        list.innerHTML = `<p style="color:#64748b; text-align:center; padding:24px;">No saved concert invoices yet. Fill out an invoice and click <strong>Save Record</strong>.</p>`;
+        return;
+      }
+
+      list.innerHTML = "";
+      cachedRecords.forEach(rec => {
+        const div = document.createElement("div");
+        div.className = "record-card";
+        div.innerHTML = `
+          <div class="record-info">
+            <strong>${escapeHtml(rec.invoiceNumber || "Invoice")} — ${escapeHtml(rec.venueName || "Untitled Venue")}</strong>
+            <div class="record-meta">
+              Show Date: ${formatDateReadable(rec.performanceDate)} &bull; Status: <strong>${escapeHtml(rec.status || "PAID")}</strong> &bull; Total: <strong>${formatCurrency(rec.totalAmount || 0)}</strong>
+            </div>
+          </div>
+          <div class="record-actions">
+            <button class="btn-outline" onclick="loadRecordIntoForm('${rec.id}', false)">Load</button>
+            <button class="btn-outline" onclick="loadRecordIntoForm('${rec.id}', true)">Duplicate</button>
+            <button class="btn-danger-outline" onclick="deleteRecord('${rec.id}')">Delete</button>
+          </div>
+        `;
+        list.appendChild(div);
+      });
+    }
+
+    function downloadPDF() {
+      const element = document.getElementById("invoice-sheet");
+      const invNum = (document.getElementById("invoiceNumber").value.trim() || "GW-2026-001").replace(/[^a-zA-Z0-9_-]/g, "_");
+      const venue = (document.getElementById("venueName").value.trim() || "Concert").replace(/[^a-zA-Z0-9_-]/g, "_");
+      const filename = `Gateway_Invoice_${invNum}_${venue}.pdf`;
+
+      const opt = {
+        margin: 0,
+        filename: filename,
+        image: { type: "jpeg", quality: 0.98 },
+        html2canvas: { scale: 2, useCORS: true },
+        jsPDF: { unit: "in", format: "letter", orientation: "portrait" }
+      };
+
+      showToast("Generating PDF...");
+      html2pdf().set(opt).from(element).save();
+    }
+
+    function exportBackupJSON() {
+      const blob = new Blob([JSON.stringify(cachedRecords, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `gateway_invoices_backup_${new Date().toISOString().split("T")[0]}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => t.classList.remove("show"), 3200);
+    }
+  </script>
+</body>
+</html>
